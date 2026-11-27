@@ -1,5 +1,18 @@
 > Notes: the # between parenthesis refers to the related issue on GitHub, and the @ refers to an external contributor solving this issue.
 
+# golem (development version)
+
+## New features
+
+- `use_autoreload()` adds a root `app.R` and `R/_disable_autoload.R` so that
+  Shiny's autoreload works for `{golem}` apps; with `{shiny}` 1.11.0 or newer,
+  every saved change reloads the package and connected browsers. The Shiny run
+  buttons of Positron and VS Code then reload as well (#263, #1185).
+- `run_dev()` gains `autoreload`, `background`, and `port`. `background = TRUE`
+  runs the app in a separate R process so the console stays free; several
+  apps can run at once. `dev_apps()` lists them and `stop_dev_app()` stops
+  them (#1145).
+
 # golem 1.0.1
 
 ## Bug fix

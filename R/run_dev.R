@@ -12,21 +12,44 @@
 #' many useful settings including a switch between production/development,
 #' reloading the package in a clean `R` environment before running the app etc.
 #'
+#' With `autoreload = TRUE` or `background = TRUE`, `run_dev()` starts the app
+#' directly instead of sourcing `file`:
+#'
+#' - `autoreload = TRUE` runs the app through the root `app.R` created by
+#'   [use_autoreload()] with Shiny autoreload, so every saved change reloads
+#'   the package and connected browsers. This needs `{shiny}` 1.11.0 or newer.
+#' - `background = TRUE` runs the app in a separate R process, keeping this
+#'   session free. Several apps can run at once on different ports; list them
+#'   with [dev_apps()] and stop them with [stop_dev_app()].
+#'
 #' @param file String with (relative) file path to a `run_dev.R`-file
 #' @param install_required_packages Boolean; if `TRUE` install the packages
 #'     used in `run_dev.R`-file
 #' @param save_all Boolean; if `TRUE` saves all open files before sourcing
 #'     `file`
+#' @param autoreload Boolean; if `TRUE` run the app through `app.R` with Shiny
+#'     autoreload. See [use_autoreload()].
+#' @param background Boolean; if `TRUE` run the app in a background R process
+#'     and return that process invisibly.
+#' @param port Port for the app. Defaults to the `shiny.port` option, else a
+#'     random free port.
 #' @inheritParams add_module
 #'
 #' @export
 #'
-#' @return pure side-effect function; returns invisibly
+#' @return pure side-effect function; returns invisibly. With
+#'     `background = TRUE`, the background process.
 run_dev <- function(
 	file = "dev/run_dev.R",
 	golem_wd = get_golem_wd(),
 	save_all = TRUE,
 	install_required_packages = TRUE,
+	autoreload = FALSE,
+	background = FALSE,
+	port = getOption(
+		"shiny.port",
+		httpuv::randomPort()
+	),
 	pkg
 ) {
 	signal_arg_is_deprecated(
@@ -48,6 +71,42 @@ run_dev <- function(
 		) {
 			rstudioapi::documentSaveAll()
 		}
+	}
+
+	if (autoreload || background) {
+		if (
+			autoreload &&
+				!file.exists(
+					file.path(
+						golem_wd,
+						"app.R"
+					)
+				)
+		) {
+			stop(
+				"Autoreload runs the app through app.R; create it with golem::use_autoreload()."
+			)
+		}
+		if (background) {
+			return(
+				golem_dev_start(
+					golem_wd = golem_wd,
+					port = port,
+					autoreload = autoreload
+				)
+			)
+		}
+		return(
+			golem_dev_launch(
+				golem_wd = golem_wd,
+				port = port,
+				autoreload = autoreload,
+				launch.browser = getOption(
+					"shiny.launch.browser",
+					interactive()
+				)
+			)
+		)
 	}
 
 	# We'll look for the run_dev script in the current dir

@@ -9,6 +9,9 @@ run_dev(
   golem_wd = get_golem_wd(),
   save_all = TRUE,
   install_required_packages = TRUE,
+  autoreload = FALSE,
+  background = FALSE,
+  port = getOption("shiny.port", httpuv::randomPort()),
   pkg
 )
 }
@@ -23,13 +26,23 @@ run_dev(
 \item{install_required_packages}{Boolean; if \code{TRUE} install the packages
 used in \code{run_dev.R}-file}
 
+\item{autoreload}{Boolean; if \code{TRUE} run the app through \code{app.R} with Shiny
+autoreload. See \code{\link[=use_autoreload]{use_autoreload()}}.}
+
+\item{background}{Boolean; if \code{TRUE} run the app in a background R process
+and return that process invisibly.}
+
+\item{port}{Port for the app. Defaults to the \code{shiny.port} option, else a
+random free port.}
+
 \item{pkg}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} This argument has been
 replaced by \code{golem_wd} and is kept here for backward compatibility.
 Providing a value to this argument has no effect: the value is silently
 ignored, and \code{golem_wd} is used instead.}
 }
 \value{
-pure side-effect function; returns invisibly
+pure side-effect function; returns invisibly. With
+\code{background = TRUE}, the background process.
 }
 \description{
 The default \code{file="dev/run_dev.R"} launches your \code{{golem}} app with a bunch
@@ -44,4 +57,15 @@ the content of an appropriate \code{run_dev}-file. Carefully read the content of
 \code{dev/run_dev.R} when creating your custom \code{run_dev}-file. It has already
 many useful settings including a switch between production/development,
 reloading the package in a clean \code{R} environment before running the app etc.
+
+With \code{autoreload = TRUE} or \code{background = TRUE}, \code{run_dev()} starts the app
+directly instead of sourcing \code{file}:
+\itemize{
+\item \code{autoreload = TRUE} runs the app through the root \code{app.R} created by
+\code{\link[=use_autoreload]{use_autoreload()}} with Shiny autoreload, so every saved change reloads
+the package and connected browsers. This needs \code{{shiny}} 1.11.0 or newer.
+\item \code{background = TRUE} runs the app in a separate R process, keeping this
+session free. Several apps can run at once on different ports; list them
+with \code{\link[=dev_apps]{dev_apps()}} and stop them with \code{\link[=stop_dev_app]{stop_dev_app()}}.
+}
 }
