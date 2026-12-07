@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.11" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="dcterms.date" content="2026-12-07" />
+  <title>golem: autoreload and background apps</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style type="text/css">:root { --fg:#1f2328; --muted:#59636e; --bg:#ffffff; --line:#d1d9e0; --code:#f6f8fa; --accent:#0969da; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e6edf3; --muted:#9198a1; --bg:#0d1117; --line:#30363d; --code:#161b22; --accent:#4493f8; } }
+html { background:var(--bg); color:var(--fg); }
+body { font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; max-width:60rem; margin:0 auto; padding:2rem 1.5rem 4rem; }
+header#title-block-header { border-bottom:1px solid var(--line); margin-bottom:1.5rem; }
+h1.title { margin-bottom:.2rem; } .subtitle { color:var(--muted); margin-top:0; } .date { color:var(--muted); }
+h1 { font-size:1.6rem; margin-top:2.5rem; border-bottom:1px solid var(--line); padding-bottom:.3rem; }
+h2 { font-size:1.25rem; margin-top:2rem; } h3 { font-size:1.05rem; margin-top:1.5rem; }
+a { color:var(--accent); }
+code { font:.88em ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--code); padding:.1em .3em; border-radius:4px; }
+pre { background:var(--code); padding:1rem; overflow-x:auto; border-radius:6px; border:1px solid var(--line); line-height:1.4; }
+pre code { background:none; padding:0; }
+table { border-collapse:collapse; margin:1rem 0; font-size:.92em; display:block; overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:.35rem .6rem; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+blockquote { margin:1rem 0; padding:.5rem 1rem; border-left:4px solid var(--accent); background:var(--code); }
+nav#TOC { border:1px solid var(--line); border-radius:6px; padding:.5rem 1rem; margin-bottom:2rem; font-size:.92em; }
+nav#TOC ul { padding-left:1.2rem; margin:.2rem 0; }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">golem: autoreload and background apps</h1>
+<p class="subtitle">Problem surface, prior work, and a proposed
+architecture</p>
+<p class="date">2026-12-07</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#scope-and-sources" id="toc-scope-and-sources">Scope and
+sources</a></li>
+<li><a href="#part-1-issues-and-prs" id="toc-part-1-issues-and-prs">Part
+1: Issues and PRs</a>
+<ul>
+<li><a href="#timeline-at-a-glance" id="toc-timeline-at-a-glance">Timeline at a glance</a></li>
+<li><a href="#refactor-the-run_dev-script-2019-09-closed-2020-09" id="toc-refactor-the-run_dev-script-2019-09-closed-2020-09">#163:
+Refactor the run_dev script (2019-09, closed 2020-09)</a></li>
+<li><a href="#shiny.autoreload-in-golem-2019-11-open-label-bug" id="toc-shiny.autoreload-in-golem-2019-11-open-label-bug">#263:
+shiny.autoreload in {golem} (2019-11, open, label
+<code>bug</code>)</a></li>
+<li><a href="#reload-app-on-minor-changes-2021-03-closed-as-duplicate" id="toc-reload-app-on-minor-changes-2021-03-closed-as-duplicate">#627:
+Reload app on minor changes (2021-03, closed as duplicate)</a></li>
+<li><a href="#pr-714-added-autoreload-functionality-2021-07-closed-unmerged-2022-12" id="toc-pr-714-added-autoreload-functionality-2021-07-closed-unmerged-2022-12">PR
+#714: Added autoreload functionality (2021-07, closed unmerged
+2022-12)</a></li>
+<li><a href="#discussion-897-best-dev-practices-without-autoreload-2022-08" id="toc-discussion-897-best-dev-practices-without-autoreload-2022-08">#896
+/ discussion #897: Best dev practices without autoreload?
+(2022-08)</a></li>
+<li><a href="#run-the-golem-app-as-a-background-job-2024-06-open" id="toc-run-the-golem-app-as-a-background-job-2024-06-open">#1145: Run
+the golem app as a background job (2024-06, open)</a></li>
+<li><a href="#golem-app-development-in-positron-2025-01-open" id="toc-golem-app-development-in-positron-2025-01-open">#1185: golem app
+development in Positron (2025-01, open)</a></li>
+<li><a href="#launch-in-browser-using-run_dev-2025-04-closed" id="toc-launch-in-browser-using-run_dev-2025-04-closed">#1193: Launch in
+browser using run_dev() (2025-04, closed)</a></li>
+<li><a href="#the-draft-branch-originfeat-autoreload-2026-11" id="toc-the-draft-branch-originfeat-autoreload-2026-11">The draft branch
+<code>origin/feat-autoreload</code> (2026-11)</a></li>
+</ul></li>
+<li><a href="#part-2-evaluation-against-current-shiny" id="toc-part-2-evaluation-against-current-shiny">Part 2: Evaluation
+against current shiny</a>
+<ul>
+<li><a href="#what-changed-in-shiny" id="toc-what-changed-in-shiny">What
+changed in shiny</a></li>
+<li><a href="#editors-today" id="toc-editors-today">Editors
+today</a></li>
+<li><a href="#verdict-per-item" id="toc-verdict-per-item">Verdict per
+item</a></li>
+</ul></li>
+<li><a href="#part-3-proposed-architecture" id="toc-part-3-proposed-architecture">Part 3: Proposed architecture</a>
+<ul>
+<li><a href="#design-goals" id="toc-design-goals">Design goals</a></li>
+<li><a href="#layers" id="toc-layers">Layers</a></li>
+<li><a href="#reload-strategy-router" id="toc-reload-strategy-router">Reload strategy router</a></li>
+<li><a href="#process-model-independent-not-supervised" id="toc-process-model-independent-not-supervised">Process model:
+independent, not supervised</a></li>
+<li><a href="#dependencies" id="toc-dependencies">Dependencies</a></li>
+<li><a href="#phased-delivery" id="toc-phased-delivery">Phased
+delivery</a></li>
+</ul></li>
+<li><a href="#part-4-the-editor-boundary" id="toc-part-4-the-editor-boundary">Part 4: The editor boundary</a>
+<ul>
+<li><a href="#why-it-feels-editor-bound-today" id="toc-why-it-feels-editor-bound-today">Why it feels editor-bound
+today</a></li>
+<li><a href="#proposed-boundary" id="toc-proposed-boundary">Proposed
+boundary</a></li>
+<li><a href="#the-app.r-question" id="toc-the-app.r-question">The
+<code>app.R</code> question</a></li>
+<li><a href="#open-questions" id="toc-open-questions">Open
+questions</a></li>
+</ul></li>
+<li><a href="#appendix-sources" id="toc-appendix-sources">Appendix:
+sources</a></li>
+</ul>
+</nav>
+<h1 id="scope-and-sources">Scope and sources</h1>
+<p>This report covers two long-standing golem wishes that turn out to be
+one problem:</p>
+<ul>
+<li><strong>autoreload</strong>: run an app locally, edit code, and see
+the change in the running app without restarting it by hand</li>
+<li><strong>background apps</strong>: run the app outside the console so
+the R session stays free, and so several apps (or an agent) can be
+managed from one place</li>
+</ul>
+<p>Sources: the golem issues and PRs below (read in full with
+<code>gh</code>), the <code>{shiny}</code> NEWS and source of the
+locally installed shiny 1.15.0, the draft branch
+<code>origin/feat-autoreload</code> (commit <code>e54d8472</code>), and
+a web review of Positron and the Shiny VS Code extension. Claims not
+verified locally are marked <em>(unverified)</em>.</p>
+<p>Status codes used in the tables: <strong>fits</strong> = still the
+right idea today, <strong>partial</strong> = idea valid but the
+mechanics are outdated or incomplete, <strong>obsolete</strong> = solved
+upstream or superseded.</p>
+<h1 id="part-1-issues-and-prs">Part 1: Issues and PRs</h1>
+<h2 id="timeline-at-a-glance">Timeline at a glance</h2>
+<table>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 9%" />
+<col style="width: 19%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Item</th>
+<th>Opened</th>
+<th>State</th>
+<th>Topic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#163</td>
+<td>2019-09</td>
+<td>closed 2020-09</td>
+<td><code>run_dev()</code> as function; new R session</td>
+</tr>
+<tr>
+<td>#263</td>
+<td>2019-11</td>
+<td><strong>open</strong> (bug)</td>
+<td><code>shiny.autoreload</code> does not work</td>
+</tr>
+<tr>
+<td>#627</td>
+<td>2021-03</td>
+<td>closed (dup)</td>
+<td>reload app on minor changes</td>
+</tr>
+<tr>
+<td>PR #714</td>
+<td>2021-07</td>
+<td>closed unmerged</td>
+<td>restart-on-change autoreload</td>
+</tr>
+<tr>
+<td>#896 / disc #897</td>
+<td>2022-08</td>
+<td>closed</td>
+<td>best practice without autoreload</td>
+</tr>
+<tr>
+<td>#1145</td>
+<td>2024-06</td>
+<td><strong>open</strong></td>
+<td>run the app as a background job</td>
+</tr>
+<tr>
+<td>#1185</td>
+<td>2025-01</td>
+<td><strong>open</strong></td>
+<td>golem development in Positron</td>
+</tr>
+<tr>
+<td>#1193</td>
+<td>2025-04</td>
+<td>closed</td>
+<td>open <code>run_dev()</code> in the browser</td>
+</tr>
+</tbody>
+</table>
+<h2 id="refactor-the-run_dev-script-2019-09-closed-2020-09">#163:
+Refactor the run_dev script (2019-09, closed 2020-09)</h2>
+<p><strong>Problem.</strong> Colin Fay proposed two things: turn
+<code>dev/run_dev.R</code> into a function, and allow the app to run in
+a new R session.</p>
+<p><strong>Solutions discussed.</strong></p>
+<ul>
+<li><code>processx::process$new(&quot;R&quot;, c(&quot;-e&quot;, &quot;...;pkgload::load_all();run_app()&quot;))</code>
+with a fixed port and <code>browseURL()</code>. Downside noted at the
+time: no live logs from the app.</li>
+<li><code>rstudioapi::terminalExecute()</code> (suggested by <span class="citation" data-cites="Cervangirard">@Cervangirard</span>),
+wrapped in an R6 <code>GolemLaunch</code> class with
+<code>stop()</code>, <code>get_buffer()</code>,
+<code>is_running()</code>. RStudio-only.</li>
+<li>Users asked for <code>options(shiny.autoreload = TRUE)</code> in
+<code>run_dev()</code>; Colin split that out into #263.</li>
+</ul>
+<p><strong>Outcome.</strong> <code>golem::run_dev()</code> became a
+function. The new-session part was never built.</p>
+<h2 id="shiny.autoreload-in-golem-2019-11-open-label-bug">#263:
+shiny.autoreload in {golem} (2019-11, open, label <code>bug</code>)</h2>
+<p>The canonical issue: 34 comments over four years.</p>
+<p><strong>Problem.</strong>
+<code>options(shiny.autoreload = TRUE)</code> has no effect on golem
+apps.</p>
+<p><strong>Root cause</strong> (Colin Fay, 2019-11-01, via
+<code>trace()</code>): shiny starts its file monitor
+(<code>initAutoReloadMonitor()</code>) only when <code>runApp()</code>
+receives a <em>directory</em>. golem’s <code>run_app()</code> returns a
+<code>shinyApp</code> object, so the monitor never starts. Shiny still
+tracks this as rstudio/shiny#3964 (open since 2024-01).</p>
+<p><strong>Second root cause</strong> (<span class="citation" data-cites="mik3y64">@mik3y64</span>, 2019-11): even when the monitor
+runs, shiny only re-sourced
+<code>app.R</code>/<code>ui.R</code>/<code>server.R</code>; edits to
+modules and other support files refreshed the browser but showed old
+code (rstudio/shiny#2711, closed 2025-04 by shiny 1.11.0).</p>
+<p><strong>Solutions discussed.</strong></p>
+<table>
+<colgroup>
+<col style="width: 45%" />
+<col style="width: 28%" />
+<col style="width: 26%" />
+</colgroup>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Who, when</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entr</code> shell watcher</td>
+<td>julianstanley 2020</td>
+<td>restart</td>
+</tr>
+<tr>
+<td>timed JS page reload</td>
+<td>gueyenono 2020</td>
+<td>blind reload</td>
+</tr>
+<tr>
+<td>reload script + <code>{shrtcts}</code></td>
+<td>gorgitko 2020</td>
+<td>manual restart</td>
+</tr>
+<tr>
+<td>root <code>app.R</code> + dir <code>runApp()</code></td>
+<td>Colin Fay 2021-02</td>
+<td>shiny native</td>
+</tr>
+<tr>
+<td>“do it in <code>run_dev()</code>”</td>
+<td>Colin Fay 2021-04</td>
+<td>maintainer stance</td>
+</tr>
+<tr>
+<td>processx + mtime hash</td>
+<td>Colin Fay 2021-07</td>
+<td>restart</td>
+</tr>
+<tr>
+<td><code>autorelaod</code> branch (PR #714)</td>
+<td>Cervangirard 2021</td>
+<td>restart</td>
+</tr>
+<tr>
+<td><code>autoreload.fix</code> package</td>
+<td>vreederene-90 2022</td>
+<td>refresh shortcut</td>
+</tr>
+<tr>
+<td>patch <code>cachedFuncWithFile</code></td>
+<td>toscm 2022</td>
+<td>patch shiny</td>
+</tr>
+<tr>
+<td><code>watchr</code> package</td>
+<td>tomjemmett 2023</td>
+<td>callr restart</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>entr</code>: a bash loop watches <code>R/</code> and kills and
+reruns <code>run_dev.R</code>.</li>
+<li>JS reload: <code>setTimeout(location.reload)</code> in an app JS
+file.</li>
+<li><code>{shrtcts}</code>: a keyboard shortcut kills the app via a pid
+file and restarts it in an RStudio terminal.</li>
+<li>root <code>app.R</code>: create it with
+<code>add_rstudioconnect_file()</code>, then
+<code>options(shiny.autoreload = TRUE); shiny::runApp(here::here())</code>
+so shiny’s monitor starts.</li>
+<li>Colin’s prototype: <code>processx</code> runs
+<code>Rscript -e golem::run_dev()</code>; a <code>later</code> loop
+hashes the mtimes of <code>R/</code> and <code>inst/</code> and restarts
+on change; logs to a file or the parent console.</li>
+<li><code>cachedFuncWithFile</code> patch: re-source the app on any
+support-file change, the same as what shiny 1.11.0 later shipped.</li>
+<li><code>watchr</code>: runs <code>golem::run_dev()</code> in a
+<code>callr</code> background task and restarts it when <code>R/</code>,
+<code>golem-config.yml</code> or <code>DESCRIPTION</code> change; no
+browser reconnect.</li>
+</ul>
+<p>Reported problems with the workarounds: the root-<code>app.R</code>
+route refreshed the page but did not show UI changes (shiny#2711); the
+branch build opened a new browser tab on every reload and ignored the
+RStudio viewer (gacolitti, 2022-04).</p>
+<h2 id="reload-app-on-minor-changes-2021-03-closed-as-duplicate">#627:
+Reload app on minor changes (2021-03, closed as duplicate)</h2>
+<p>User wanted browser refresh to pick up module and CSS edits. The #263
+workaround refreshed the page without showing changes (shiny#2711).
+Closed as a duplicate of #263.</p>
+<h2 id="pr-714-added-autoreload-functionality-2021-07-closed-unmerged-2022-12">PR
+#714: Added autoreload functionality (2021-07, closed unmerged
+2022-12)</h2>
+<p>By <span class="citation" data-cites="Cervangirard">@Cervangirard</span>, “Close #263 #303”.
+Closed by Colin Fay: “We’ll close this issue for now, and work on this
+in a near future”.</p>
+<p><strong>Autoreload design.</strong>
+<code>run_dev(autoreload = TRUE)</code> creates an R6
+<code>golemLaunch</code> object stored in a package-level env:</p>
+<ul>
+<li>watcher: every second, on a private <code>later</code> loop, hash
+<code>file.info(list.files(&lt;project&gt;, recursive = TRUE))$mtime</code>
+with <code>digest</code></li>
+<li>on hash change: <code>restart()</code> = <code>kill()</code> +
+<code>start()</code></li>
+<li><code>stop_autoreload()</code> kills the app and destroys the
+loop</li>
+<li>new Suggests: <code>R6</code>, <code>later</code>,
+<code>digest</code>, <code>processx</code></li>
+</ul>
+<p><strong>Background design.</strong> <code>start()</code> runs
+<code>processx::process$new(&quot;Rscript&quot;, c(&quot;-e&quot;, &quot;options(shiny.launch.browser=TRUE); golem::run_dev(file = ..., autoreload = FALSE)&quot;), stdout = &quot;&quot;, stderr = &quot;&quot;, supervise = TRUE)</code>:
+the app always runs in a child process, so the console stays free as a
+side effect.</p>
+<p><strong>Weaknesses found in the code.</strong></p>
+<ul>
+<li>watches the whole project (tests, docs, renv); the exclusion
+<code>pattern = &quot;[^NAMESPACE]&quot;</code> is a character class, so it
+excludes nothing</li>
+<li>every change is a full process restart: slow, and with
+<code>shiny.launch.browser = TRUE</code> each restart opens a new
+browser tab</li>
+<li><code>kill()</code> is SIGKILL: <code>onStop()</code> never
+runs</li>
+<li>the child needs golem <em>installed</em>; it calls
+<code>golem::run_dev()</code></li>
+<li>logs go to the parent console only; nothing is queryable later</li>
+</ul>
+<h2 id="discussion-897-best-dev-practices-without-autoreload-2022-08">#896 /
+discussion #897: Best dev practices without autoreload? (2022-08)</h2>
+<p><strong>Problem.</strong> Lack of autoreload made a user hesitant to
+adopt golem: “100 dead tabs in the browser”.</p>
+<p><strong>Solution given</strong> (Colin Fay): a keyboard shortcut that
+stops the app and reruns <code>golem::run_dev()</code>: the RStudio
+addin, or a VS Code <code>r.runCommand</code> binding.
+<code>run_dev()</code> saves open documents and cleans the search path,
+which <code>shiny.autoreload</code> does not.</p>
+<h2 id="run-the-golem-app-as-a-background-job-2024-06-open">#1145: Run
+the golem app as a background job (2024-06, open)</h2>
+<p><strong>Problem.</strong> Keep the console free while the app runs;
+also get a clean environment for the app without wiping the interactive
+one.</p>
+<p><strong>Solutions discussed.</strong></p>
+<ul>
+<li>Vincent Guyader pointed to #263; Colin Fay replied that autoreload
+“doesn’t free the console”.</li>
+<li>Colin:
+<code>processx::process$new(&quot;Rscript&quot;, c(&quot;-e&quot;, &quot;golem::run_dev()&quot;), stdout = &quot;&quot;, stderr = &quot;&quot;)</code>,
+stop with <code>proc$kill()</code>.</li>
+<li>Reporter: works, but it does not show in RStudio’s Background Jobs
+pane and <strong>the browser does not open</strong>; the URL must be
+copied by hand.</li>
+</ul>
+<h2 id="golem-app-development-in-positron-2025-01-open">#1185: golem app
+development in Positron (2025-01, open)</h2>
+<p><strong>Problem.</strong> Opening golem apps in an external browser
+from Positron; <code>options(shiny.launch.browser = TRUE)</code> in
+<code>.Rprofile</code> worked in RStudio but not in Positron.</p>
+<p><strong>Solutions discussed.</strong></p>
+<ul>
+<li>Root <code>app.R</code>
+(<code>options(golem.app.prod = FALSE); devtools::document(); run_app()</code>)
+plus the Shiny extension with
+<code>&quot;shiny.previewType&quot;: &quot;external&quot;</code>; confirmed by ArthurData
+(ThinkR), launched from the command palette.</li>
+<li>Debugging with <code>browser()</code> did not work that way;
+workaround: start R (or radian) in Positron’s <em>terminal</em> and run
+<code>golem::run_dev()</code> there.</li>
+<li>2025-08: running <code>run_dev()</code> in the Positron console
+still could not open an external browser (posit-dev/positron#8450).</li>
+</ul>
+<h2 id="launch-in-browser-using-run_dev-2025-04-closed">#1193: Launch in
+browser using run_dev() (2025-04, closed)</h2>
+<p><strong>Problem.</strong> <code>run_dev()</code> opened the RStudio
+viewer; the user patched <code>run_app()</code> options to force a
+browser.</p>
+<p><strong>Solution given</strong> (ArthurData):
+<code>options(shiny.launch.browser = TRUE)</code> in
+<code>dev/run_dev.R</code> or in <code>.Rprofile</code>. Accepted.</p>
+<h2 id="the-draft-branch-originfeat-autoreload-2026-11">The draft branch
+<code>origin/feat-autoreload</code> (2026-11)</h2>
+<p>Not an upstream item, but the current local attempt:</p>
+<ul>
+<li><code>use_autoreload()</code> writes a root <code>app.R</code>
+(<code>pkgload::load_all(); options( golem.app.prod = FALSE); run_app()</code>)
+and <code>R/_disable_autoload.R</code>, so dir-mode
+<code>runApp()</code> and shiny’s own autoreload work</li>
+<li><code>run_dev(autoreload, background, port)</code>; background apps
+run in <code>callr::r_bg(supervise = TRUE)</code>, kept in a
+session-local registry and managed with <code>dev_apps()</code> and
+<code>stop_dev_app()</code></li>
+</ul>
+<h1 id="part-2-evaluation-against-current-shiny">Part 2: Evaluation
+against current shiny</h1>
+<h2 id="what-changed-in-shiny">What changed in shiny</h2>
+<table>
+<colgroup>
+<col style="width: 9%" />
+<col style="width: 90%" />
+</colgroup>
+<thead>
+<tr>
+<th>Version</th>
+<th>Change relevant here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.13.0</td>
+<td><code>shiny.autoreload</code> option;
+<code>session$reload()</code></td>
+</tr>
+<tr>
+<td>0.14</td>
+<td><code>session$allowReconnect()</code> (needs Shiny Server)</td>
+</tr>
+<tr>
+<td>1.4.0</td>
+<td><code>shiny.autoload.r</code>: dir-mode apps source an adjacent
+<code>R/</code></td>
+</tr>
+<tr>
+<td>1.5.0</td>
+<td>golem’s minimum shiny (<code>shiny (&gt;= 1.5.0)</code> in
+DESCRIPTION)</td>
+</tr>
+<tr>
+<td>1.6.0</td>
+<td><code>devmode()</code></td>
+</tr>
+<tr>
+<td>1.7.2</td>
+<td><code>devmode(TRUE)</code> really enables autoreload (#3620)</td>
+</tr>
+<tr>
+<td>1.8.1</td>
+<td>no warning when <code>R/_disable_autoload.R</code> disables autoload
+(#3513)</td>
+</tr>
+<tr>
+<td>1.11.0</td>
+<td>any watched change reloads the whole app, incl. modules (#4184)</td>
+</tr>
+<tr>
+<td>1.14.0</td>
+<td><code>startApp()</code>: non-blocking in-session app with a handle
+(#4349)</td>
+</tr>
+<tr>
+<td>1.15.0</td>
+<td><code>{watcher}</code> required; polling watcher removed
+(#4403)</td>
+</tr>
+</tbody>
+</table>
+<p>Two facts did <strong>not</strong> change: autoreload still needs
+dir-mode <code>runApp()</code> (rstudio/shiny#3964 open), and
+<code>allowReconnect()</code> still does not help a local
+<code>runApp()</code> after a process restart.</p>
+<p>Since 1.11.0, a root <code>app.R</code> that calls
+<code>pkgload::load_all(); run_app()</code> is re-sourced on every
+watched change, so the whole package reloads. This removes the second
+root cause of #263. Shiny watches the app directory recursively and
+filters paths with <code>shiny.autoreload.pattern</code> (default
+<code>.*\.(r|html?|js|css|png|jpe?g|gif)$</code>, matched against full
+paths). <code>app.R</code> is sourced before the monitor starts, so
+options set in <code>app.R</code> apply (read from
+<code>shinyAppDir_appR()</code> source).</p>
+<h2 id="editors-today">Editors today</h2>
+<table>
+<thead>
+<tr>
+<th>Editor</th>
+<th>Runs an app via</th>
+<th>Console free</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RStudio</td>
+<td>“Run App”: dir-mode <code>runApp()</code></td>
+<td>optional job</td>
+</tr>
+<tr>
+<td>Positron</td>
+<td>Shiny extension, console mode</td>
+<td>no</td>
+</tr>
+<tr>
+<td>VS Code</td>
+<td>Shiny extension, terminal mode</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>RStudio</strong> offers “Run App” for
+<code>app.R</code>/<code>ui.R</code>/<code>server.R</code>, with an
+option to run in a Background Job. Autoreload follows
+<code>shiny.autoreload</code>; the viewer follows
+<code>shiny.launch.browser</code>.</li>
+<li><strong>Positron</strong> console mode runs
+<code>options(shiny.autoreload = TRUE); shiny::runApp(&lt;dir&gt;)</code>.
+The run button appears only for <code>app.R</code>-like files whose text
+matches a case-sensitive <code>\bshiny\b</code>; the draft branch’s
+<code>app.R</code> did not match (verified locally). The viewer pane is
+the default.</li>
+<li><strong>VS Code</strong> (and Positron with
+<code>shiny.r.runAppIn = &quot;terminal&quot;</code>) runs
+<code>Rscript runShinyApp.R &lt;dir&gt; &lt;port&gt;</code> in a
+separate process; startup errors come back via
+<code>SHINY_RUN_APP_STATUS_FILE</code> (extension 1.5.1)
+<em>(unverified)</em>.</li>
+</ul>
+<p>Positron 2026.05 fixed posit-dev/positron#8450:
+<code>positron.viewer.openLocalhostUrls = false</code> plus
+<code>shiny.launch.browser = TRUE</code> opens an external browser
+<em>(unverified locally)</em>. The extension has no golem or package-app
+detection; it only sees <code>app.R</code>.</p>
+<h2 id="verdict-per-item">Verdict per item</h2>
+<table>
+<colgroup>
+<col style="width: 35%" />
+<col style="width: 10%" />
+<col style="width: 54%" />
+</colgroup>
+<thead>
+<tr>
+<th>Item / approach</th>
+<th>Status</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#163 processx new session</td>
+<td>fits</td>
+<td>only way to free the console; log to a file</td>
+</tr>
+<tr>
+<td>#163 <code>terminalExecute</code></td>
+<td>obsolete</td>
+<td>RStudio-only</td>
+</tr>
+<tr>
+<td>#263 root <code>app.R</code></td>
+<td>fits</td>
+<td>works fully since shiny 1.11.0</td>
+</tr>
+<tr>
+<td>#263 <code>entr</code> / pid scripts</td>
+<td>partial</td>
+<td>external tools, Unix-only, no reconnect</td>
+</tr>
+<tr>
+<td>#263 timed JS reload</td>
+<td>obsolete</td>
+<td>blind; shiny reloads via websocket</td>
+</tr>
+<tr>
+<td>#263 <code>cachedFuncWithFile</code></td>
+<td>obsolete</td>
+<td>native since shiny 1.11.0</td>
+</tr>
+<tr>
+<td>#263 <code>autoreload.fix</code></td>
+<td>obsolete</td>
+<td>unmaintained; superseded by 1.11.0</td>
+</tr>
+<tr>
+<td>#263 <code>watchr</code></td>
+<td>partial</td>
+<td>callr restart idea valid for heavy changes</td>
+</tr>
+<tr>
+<td>#627</td>
+<td>obsolete</td>
+<td>solved by shiny 1.11.0 + <code>app.R</code></td>
+</tr>
+<tr>
+<td>PR #714 restart-on-change</td>
+<td>partial</td>
+<td>right for DESCRIPTION/compiled code only</td>
+</tr>
+<tr>
+<td>PR #714 child-process app</td>
+<td>fits</td>
+<td>needs logs, readiness, browser, clean stop</td>
+</tr>
+<tr>
+<td>#896/#897 shortcut rerun</td>
+<td>fits</td>
+<td>fallback; the debugging path</td>
+</tr>
+<tr>
+<td>#1145 processx background</td>
+<td>fits</td>
+<td>add browser from parent, discovery, logs</td>
+</tr>
+<tr>
+<td>#1185 <code>app.R</code> + extension</td>
+<td>fits</td>
+<td>needs lowercase <code>shiny</code> in <code>app.R</code></td>
+</tr>
+<tr>
+<td>#1193 <code>shiny.launch.browser</code></td>
+<td>fits</td>
+<td>caller session must honour it</td>
+</tr>
+<tr>
+<td>branch <code>use_autoreload()</code></td>
+<td>fits</td>
+<td>shiny &gt;= 1.11 only; modules stale before</td>
+</tr>
+<tr>
+<td>branch <code>callr</code> registry</td>
+<td>partial</td>
+<td>dies with the starter; session-local</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bottom line.</strong> For shiny &gt;= 1.11 the autoreload
+mechanics are solved upstream; what golem lacks is <em>ownership</em>: a
+uniform way to start, find, observe, reload, and stop dev apps that does
+not depend on which editor (or agent) started them. For shiny 1.5 to
+1.10, golem has to bring its own reload path.</p>
+<h1 id="part-3-proposed-architecture">Part 3: Proposed architecture</h1>
+<h2 id="design-goals">Design goals</h2>
+<ol type="1">
+<li>One API, any front end: console, RStudio, Positron, VS Code,
+terminal, agent, CI.</li>
+<li>Apps are discoverable and controllable from any R session, including
+short-lived <code>Rscript</code> calls.</li>
+<li>Reload strategy is chosen per shiny version and per kind of change,
+behind one switch.</li>
+<li>Works down to golem’s floor (shiny 1.5.0); gets better on newer
+shiny.</li>
+<li>Machine-readable state for agents, short human messages for
+people.</li>
+<li>No editor is required; editor support is an adapter.</li>
+</ol>
+<h2 id="layers">Layers</h2>
+<pre><code> front ends     console | RStudio addin/job | Positron/VS Code run button | Rscript | agent
+                   |               |                      |                     |
+ L3 control API    app_start() app_list() app_status() app_logs() app_wait_ready()
+ (any session)     app_reload() app_restart() app_stop() app_browse()
+                   |  reads/writes
+ L2 registry       &lt;cache&gt;/golem/apps/&lt;id&gt;/  app.json  events.jsonl  console.log  control
+                   |  spawns (detached)              ^ writes
+ L1 launcher       per app: owns port + registry entry, restarts the worker,
+ (Rscript)         watches restart-class files, applies stop/restart requests
+                   |  spawns / restarts
+ L0 worker         loads the package, serves the app, applies the reload strategy
+ (Rscript or       in-process, reports events, serves the dev reconnect script
+  current session)</code></pre>
+<p><code>&lt;cache&gt;</code> is
+<code>tools::R_user_dir(&quot;golem&quot;, &quot;cache&quot;)</code>.</p>
+<h3 id="l0-worker-one-app-process">L0 worker: one app process</h3>
+<p>Runs the app and owns in-process reloading. The same worker code runs
+in three hosts:</p>
+<table>
+<colgroup>
+<col style="width: 13%" />
+<col style="width: 54%" />
+<col style="width: 16%" />
+<col style="width: 15%" />
+</colgroup>
+<thead>
+<tr>
+<th>Host</th>
+<th>When</th>
+<th>Console free</th>
+<th><code>browser()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>foreground</td>
+<td><code>run_dev()</code> today, debugging</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>in-session</td>
+<td><code>shiny::startApp()</code>, shiny &gt;= 1.14</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>background</td>
+<td>detached <code>Rscript</code> started by a launcher</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p>Every worker:</p>
+<ul>
+<li>loads the package with <code>pkgload::load_all()</code> (dev) or
+<code>library()</code></li>
+<li>writes events (<code>started</code>, <code>reloaded</code>,
+<code>reload_failed</code>, <code>error</code>, <code>stopped</code>) as
+JSON lines, from shiny hooks (<code>onStart</code>, <code>onStop</code>,
+error options)</li>
+<li>injects a tiny dev-only script (an <code>htmlDependency</code>)
+that, on <code>shiny:disconnected</code>, polls the app URL and reloads
+the page once the server answers again; this replaces
+<code>allowReconnect()</code> for local apps and fixes the “new tab per
+restart” problem of PR #714</li>
+</ul>
+<h3 id="l1-launcher-one-per-background-app">L1 launcher: one per
+background app</h3>
+<p>A small detached R process (no shiny loaded) that:</p>
+<ul>
+<li>picks and holds the port, writes <code>app.json</code> (id, project
+path, port, url, pids, mode, strategy, shiny version)</li>
+<li>spawns the worker and restarts it on exit code “restart” or on a
+restart-class file change (see the router below)</li>
+<li>polls the <code>control</code> file (<code>stop</code>,
+<code>restart</code>, <code>reload</code>) so the API works without
+signals on Windows</li>
+<li>exits when asked, when the project folder disappears, or after an
+optional idle timeout / when a watched parent pid dies (opt-in
+supervision)</li>
+</ul>
+<p>Splitting launcher and worker means a crashing or restarting app
+never loses its registry entry, port, or log.</p>
+<h3 id="l2-registry-plain-files">L2 registry: plain files</h3>
+<table>
+<colgroup>
+<col style="width: 18%" />
+<col style="width: 61%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+<th>Writer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.json</code></td>
+<td>static facts: id, path, port, url, pids, mode</td>
+<td>launcher</td>
+</tr>
+<tr>
+<td><code>events.jsonl</code></td>
+<td>one line per state change, with time and detail</td>
+<td>worker, launcher</td>
+</tr>
+<tr>
+<td><code>console.log</code></td>
+<td>worker stdout/stderr</td>
+<td>worker</td>
+</tr>
+<tr>
+<td><code>control</code></td>
+<td>last requested action</td>
+<td>control API</td>
+</tr>
+</tbody>
+</table>
+<p>Files keep it dependency-free, inspectable by humans, and readable by
+non-R tools (an editor extension could read them too). Liveness is
+checked by pid plus a port probe, so stale entries are pruned instead of
+trusted.</p>
+<h3 id="l3-control-api-what-users-and-agents-call">L3 control API: what
+users and agents call</h3>
+<table>
+<colgroup>
+<col style="width: 35%" />
+<col style="width: 64%" />
+</colgroup>
+<thead>
+<tr>
+<th>Function</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app_start(path, mode, reload, port)</code></td>
+<td><code>golem_app</code> handle; prints one line: url, mode,
+strategy</td>
+</tr>
+<tr>
+<td><code>app_list(all_projects = FALSE)</code></td>
+<td>data frame: id, project, url, status, strategy, reloads, last
+error</td>
+</tr>
+<tr>
+<td><code>app_status(id)</code></td>
+<td>starting / running / reloading / restarting / crashed / stopped</td>
+</tr>
+<tr>
+<td><code>app_logs(id, n = 50)</code></td>
+<td>last lines of <code>console.log</code></td>
+</tr>
+<tr>
+<td><code>app_events(id, since)</code></td>
+<td>parsed <code>events.jsonl</code> (for agents)</td>
+</tr>
+<tr>
+<td><code>app_wait_ready(id, timeout)</code></td>
+<td>waits until HTTP 200 or a failure event; errors on timeout</td>
+</tr>
+<tr>
+<td><code>app_reload(id)</code> / <code>app_restart(id)</code></td>
+<td>in-process reload / new worker process</td>
+</tr>
+<tr>
+<td><code>app_stop(id = NULL)</code></td>
+<td>graceful stop (interrupt, wait, kill); <code>NULL</code> = this
+project</td>
+</tr>
+<tr>
+<td><code>app_browse(id)</code></td>
+<td>opens the url using the caller’s viewer policy</td>
+</tr>
+</tbody>
+</table>
+<p><code>run_dev()</code> stays as the friendly entry point and maps
+onto this API (<code>run_dev(background = TRUE)</code> =
+<code>app_start(mode = &quot;background&quot;)</code>). Every function returns
+data; messages are cli one-liners on state changes only, and respect
+<code>golem.quiet</code>.</p>
+<h2 id="reload-strategy-router">Reload strategy router</h2>
+<p>Two questions decide how a change is applied: <em>which shiny is
+installed</em> and <em>what changed</em>.</p>
+<h3 id="strategies">Strategies</h3>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 12%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Shiny</th>
+<th>One-line mechanism</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1 shiny-native</td>
+<td>&gt;= 1.11.0</td>
+<td>shiny watches; <code>app.R</code> re-sourced</td>
+</tr>
+<tr>
+<td>S2 golem-hot</td>
+<td>&gt;= 1.5.0</td>
+<td>golem watches; <code>load_all()</code> +
+<code>session$reload()</code></td>
+</tr>
+<tr>
+<td>S3 restart</td>
+<td>any</td>
+<td>new worker on the same port</td>
+</tr>
+<tr>
+<td>S4 manual</td>
+<td>any</td>
+<td><code>app_reload()</code> / <code>app_restart()</code> /
+shortcut</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>S1</strong>: dir-mode <code>runApp()</code> on the project;
+the root <code>app.R</code> runs <code>load_all()</code> +
+<code>run_app()</code>; shiny’s monitor re-sources it on change.</li>
+<li><strong>S2</strong>: the worker serves a proxy app object. On
+change, golem’s watcher runs <code>load_all()</code>, rebuilds the app
+via <code>run_app()</code>, and calls <code>session$reload()</code> on
+every open session (tracked by wrapping the server function).</li>
+<li><strong>S3</strong>: the launcher starts a fresh worker on the same
+port; the dev reconnect script reloads the page once the server
+answers.</li>
+<li><strong>S4</strong>: no watcher at all; the user or the editor
+triggers reloads.</li>
+</ul>
+<p>S2 copies shiny’s own trick for <code>app.R</code> apps
+(<code>shinyAppDir_appR()</code> delegates <code>httpHandler</code> and
+<code>serverFuncSource</code> to a rebuildable app object), so it does
+not need a root <code>app.R</code> and works with golem’s
+<code>run_app()</code> object. It relies on the
+<code>shiny.appobj</code> fields, which are internal; that is its main
+risk and needs a version test matrix. Its watcher is
+<code>{watcher}</code> when installed, otherwise a <code>later</code>
+poll of file mtimes every 500 ms (cheap for <code>R/</code> and
+<code>inst/</code> only).</p>
+<h3 id="routing-table">Routing table</h3>
+<table>
+<colgroup>
+<col style="width: 61%" />
+<col style="width: 16%" />
+<col style="width: 21%" />
+</colgroup>
+<thead>
+<tr>
+<th>Change</th>
+<th>Shiny &gt;= 1.11</th>
+<th>Shiny 1.5 to 1.10</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>R/*.R</code>, <code>inst/app/**</code></td>
+<td>S1 or S2</td>
+<td>S2</td>
+</tr>
+<tr>
+<td><code>inst/golem-config.yml</code></td>
+<td>S1 or S2</td>
+<td>S2</td>
+</tr>
+<tr>
+<td><code>DESCRIPTION</code>, <code>NAMESPACE</code></td>
+<td>S3</td>
+<td>S3</td>
+</tr>
+<tr>
+<td><code>src/</code>, <code>.Renviron</code>,
+<code>.Rprofile</code></td>
+<td>S3</td>
+<td>S3</td>
+</tr>
+<tr>
+<td><code>tests/</code>, <code>dev/</code>, <code>docs/</code>,
+<code>renv/</code>, <code>vignettes/</code></td>
+<td>ignored</td>
+<td>ignored</td>
+</tr>
+</tbody>
+</table>
+<p>If <code>load_all()</code> fails during a reload, the worker keeps
+serving the old app, emits <code>reload_failed</code>, and retries on
+the next save.</p>
+<p><code>reload = &quot;auto&quot;</code> picks S1 when shiny &gt;= 1.11 and a
+golem-generated <code>app.R</code> exists, else S2, and escalates to S3
+per the table. Users can force
+<code>reload = &quot;native&quot; | &quot;hot&quot; | &quot;restart&quot; | &quot;off&quot;</code>.</p>
+<h3 id="what-this-gives-older-shiny-versions">What this gives older
+shiny versions</h3>
+<table>
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 36%" />
+<col style="width: 47%" />
+</colgroup>
+<thead>
+<tr>
+<th>Shiny</th>
+<th>Without this design</th>
+<th>With this design</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.5 to 1.10</td>
+<td>page reloads, modules stale</td>
+<td>S2 hot reload, S3 for heavy changes</td>
+</tr>
+<tr>
+<td>1.11 to 1.13</td>
+<td>works via root <code>app.R</code></td>
+<td>S1 or S2; background via launcher</td>
+</tr>
+<tr>
+<td>1.14</td>
+<td>as above, plus <code>startApp()</code></td>
+<td>adds the in-session host</td>
+</tr>
+<tr>
+<td>1.15+</td>
+<td>as above, watcher built in</td>
+<td>same; S2 reuses the watcher</td>
+</tr>
+</tbody>
+</table>
+<p>(Shiny before 1.5 is below golem’s floor and out of scope.)</p>
+<h2 id="process-model-independent-not-supervised">Process model:
+independent, not supervised</h2>
+<p>Apps run in <strong>detached</strong> processes that survive the
+session that started them:</p>
+<ul>
+<li>agents often run each step as a fresh <code>Rscript</code>; a
+supervised child would die immediately</li>
+<li>restarting the R session in an IDE should not kill a running app
+unless the user wants that</li>
+<li>the registry makes independent apps visible and stoppable from
+anywhere</li>
+</ul>
+<p>Costs and mitigations:</p>
+<table>
+<colgroup>
+<col style="width: 31%" />
+<col style="width: 68%" />
+</colgroup>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>orphaned apps holding ports</td>
+<td><code>app_list()</code> prunes; <code>app_stop()</code> per project;
+idle timeout</td>
+</tr>
+<tr>
+<td>forgotten apps</td>
+<td><code>app_start()</code> warns about an existing app</td>
+</tr>
+<tr>
+<td>detaching differs per OS</td>
+<td>see note below <em>(verify per OS)</em></td>
+</tr>
+<tr>
+<td>users wanting auto-cleanup</td>
+<td><code>supervise = TRUE</code>: launcher exits with the caller</td>
+</tr>
+</tbody>
+</table>
+<p>Detaching needs processx <code>cleanup = FALSE</code>, its own
+process group on Unix (survive a closed terminal), and
+<code>DETACHED_PROCESS</code> on Windows.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>Everything stays in Suggests and is checked at call time, following
+golem’s <code>bootstrap_*</code> pattern: <code>processx</code> or
+<code>callr</code> (process start), <code>later</code> (already a shiny
+dependency, for the polling watcher), <code>watcher</code> (optional
+before shiny 1.15), <code>jsonlite</code> (registry; or write JSON by
+hand). <code>R6</code> is not needed; a classed list is enough for the
+handle.</p>
+<h2 id="phased-delivery">Phased delivery</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 2%" />
+<col style="width: 67%" />
+<col style="width: 29%" />
+</colgroup>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Content</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>use_autoreload()</code> (S1) + fixes from the draft
+branch</td>
+<td>closes #263 for shiny &gt;= 1.11; #1185</td>
+</tr>
+<tr>
+<td>2</td>
+<td>worker with dev reconnect script, events, foreground + background
+hosts; registry; <code>app_start/list/status/logs/stop</code></td>
+<td>closes #1145; agent-ready</td>
+</tr>
+<tr>
+<td>3</td>
+<td>launcher with S3 restart and control file</td>
+<td>DESCRIPTION/compiled-code changes; robust restarts</td>
+</tr>
+<tr>
+<td>4</td>
+<td>S2 hot reload for shiny 1.5 to 1.10; <code>startApp()</code>
+host</td>
+<td>old-shiny users; console-free debugging</td>
+</tr>
+<tr>
+<td>5</td>
+<td>editor adapters (below)</td>
+<td>polish</td>
+</tr>
+</tbody>
+</table>
+<p>Phase 1 is shippable alone. Phases 2 and 3 are the foundation; 4 and
+5 build on it without changing the API.</p>
+<h1 id="part-4-the-editor-boundary">Part 4: The editor boundary</h1>
+<h2 id="why-it-feels-editor-bound-today">Why it feels editor-bound
+today</h2>
+<p>Every working path in the issues rides on an editor feature:
+RStudio’s “Run App” and Background Jobs, the Shiny extension in
+Positron/VS Code, the RStudio viewer,
+<code>rstudioapi::terminalExecute()</code>. Each editor solves
+<em>process, reload, and display</em> in its own way, so golem’s
+behaviour depends on where the user clicked.</p>
+<h2 id="proposed-boundary">Proposed boundary</h2>
+<blockquote>
+<p><strong>golem owns the process and the reload. The editor owns the
+pixels and the keys.</strong></p>
+</blockquote>
+<table>
+<colgroup>
+<col style="width: 45%" />
+<col style="width: 14%" />
+<col style="width: 40%" />
+</colgroup>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Owner</th>
+<th>Interface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>start, stop, restart app processes</td>
+<td>golem</td>
+<td>L3 API</td>
+</tr>
+<tr>
+<td>ports and conflicts</td>
+<td>golem</td>
+<td>registry</td>
+</tr>
+<tr>
+<td>how to reload (S1 to S4)</td>
+<td>golem</td>
+<td>router</td>
+</tr>
+<tr>
+<td>file watching</td>
+<td>golem/shiny</td>
+<td>never the editor</td>
+</tr>
+<tr>
+<td>logs, events, readiness, errors</td>
+<td>golem</td>
+<td>registry files + API</td>
+</tr>
+<tr>
+<td>browser reconnect after restart</td>
+<td>golem</td>
+<td>dev reconnect script</td>
+</tr>
+<tr>
+<td>where the URL is shown</td>
+<td>editor</td>
+<td>caller’s <code>shiny.launch.browser</code></td>
+</tr>
+<tr>
+<td>buttons, shortcuts, command palette</td>
+<td>editor</td>
+<td>call the L3 API or run <code>app.R</code></td>
+</tr>
+<tr>
+<td>saving files before a reload</td>
+<td>editor</td>
+<td><code>rstudioapi::documentSaveAll()</code></td>
+</tr>
+<tr>
+<td>debugger UI (<code>browser()</code>)</td>
+<td>editor</td>
+<td>foreground or in-session host</td>
+</tr>
+</tbody>
+</table>
+<p>Rules that keep the boundary clean:</p>
+<ol type="1">
+<li><strong>The worker never contains editor code.</strong> It only
+serves the app and writes events. Display decisions happen in the
+session that asked for the app, which is the one the editor
+controls.</li>
+<li><strong>Editors are thin clients.</strong> An editor run button
+either runs <code>app.R</code> (which golem generates and which routes
+through the same worker code), or calls <code>golem::app_start()</code>.
+Both end in the same registry entry.</li>
+<li><strong>Adapters are optional and replaceable.</strong> RStudio
+(<code>rstudioapi</code> viewer, jobs), Positron and VS Code (documented
+settings, <code>app.R</code> entry) live in Suggests or in
+documentation. Removing an adapter degrades the display, never the
+process or the reload.</li>
+<li><strong>The registry is the public contract.</strong> Because it is
+plain files, an editor extension or an agent can read app state without
+loading golem.</li>
+</ol>
+<h2 id="the-app.r-question">The <code>app.R</code> question</h2>
+<p><code>app.R</code> is the only hook all three editors share, so golem
+should keep generating it, but make it a thin entry into golem rather
+than a place for logic:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># shiny autoreload entry point for development; see ?golem::use_autoreload</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>pkgload<span class="sc">::</span><span class="fu">load_all</span>(<span class="at">export_all =</span> <span class="cn">FALSE</span>, <span class="at">helpers =</span> <span class="cn">FALSE</span>, <span class="at">attach_testthat =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">golem.app.prod =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">run_app</span>()</span></code></pre></div>
+<p>On shiny &gt;= 1.11 this is S1 when an editor runs it. A later
+version can call a golem entry function instead, so editor-launched apps
+also register themselves and get events and the reconnect script.
+Conflict to resolve: the deployment <code>app.R</code> from
+<code>add_positconnect_file()</code> runs in production mode; golem
+should either detect it or use a differently named dev entry for golem’s
+own launcher and keep <code>app.R</code> for editors.</p>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li>Is a process manager in scope for golem upstream, or should it be a
+small companion package that golem lists in Suggests? (PR #714 was
+closed partly over scope.)</li>
+<li>S2 depends on internal <code>shiny.appobj</code> fields: acceptable
+with a CI matrix across shiny 1.5 to current, or keep old-shiny support
+restart-only (S3)?</li>
+<li>One app per project by default, or allow several (different ports)
+as the draft branch does?</li>
+<li>Should editor-launched apps (Run button on <code>app.R</code>)
+register in the registry, or stay outside golem’s view?</li>
+</ol>
+<h1 id="appendix-sources">Appendix: sources</h1>
+<ul>
+<li>golem issues: <a href="https://github.com/ThinkR-open/golem/issues/163" class="uri">https://github.com/ThinkR-open/golem/issues/163</a>, <a href="https://github.com/ThinkR-open/golem/issues/263">#263</a>, <a href="https://github.com/ThinkR-open/golem/issues/627">#627</a>, <a href="https://github.com/ThinkR-open/golem/issues/896">#896</a>, <a href="https://github.com/ThinkR-open/golem/discussions/897">discussion
+#897</a>, <a href="https://github.com/ThinkR-open/golem/issues/1145">#1145</a>, <a href="https://github.com/ThinkR-open/golem/issues/1185">#1185</a>, <a href="https://github.com/ThinkR-open/golem/issues/1193">#1193</a></li>
+<li>golem PR: <a href="https://github.com/ThinkR-open/golem/pull/714" class="uri">https://github.com/ThinkR-open/golem/pull/714</a></li>
+<li>shiny: <a href="https://github.com/rstudio/shiny/issues/2711">#2711</a>, <a href="https://github.com/rstudio/shiny/issues/3964">#3964</a>, NEWS of
+shiny 1.15.0 (installed copy),
+<code>shiny:::initAutoReloadMonitor()</code> and
+<code>shiny:::shinyAppDir_appR()</code> source</li>
+<li>Positron / Shiny extension: <a href="https://github.com/posit-dev/shiny-vscode" class="uri">https://github.com/posit-dev/shiny-vscode</a>, <a href="https://github.com/posit-dev/positron/issues/8450" class="uri">https://github.com/posit-dev/positron/issues/8450</a>
+<em>(via web review)</em></li>
+<li>community packages: <code>autoreload.fix</code>,
+<code>tomjemmett/watchr</code>, <code>TileDB-Inc/shinybg</code></li>
+<li>draft branch: <code>origin/feat-autoreload</code> at
+<code>e54d8472</code></li>
+</ul>
+</body>
+</html>
